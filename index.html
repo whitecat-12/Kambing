@@ -140,6 +140,7 @@ select.input{
 .sched-time{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--primary-soft);color:var(--primary-dark);padding:7px 10px;border-radius:10px;flex:0 0 auto}
 .sched-title{font-weight:700;font-size:12.5px}
 .sched-menu{font-size:10.5px;color:var(--muted);margin-top:2px}
+.sched-del{width:34px;height:34px;flex:0 0 auto;border:none;border-radius:10px;background:#fee2e2;color:#b91c1c;cursor:pointer}
 
 .switch{position:relative;width:40px;height:23px;flex:0 0 auto}
 .switch input{opacity:0;width:0;height:0}
@@ -554,7 +555,7 @@ async function loadState(){
     const lf = await dbGetKV('lastFeedDate');
     state.lastFeedDate = lf || {};
 
-    if(!state.schedules.length){
+    if(!state.schedules.length && !(await dbGetKV('schedSeeded'))){
       const defaults = [
         {id:uid(), time:'06:30', label:'Hijauan Pagi',       menu:'Rumput gajah / odot / legum', portion:'60% hijauan harian', active:true},
         {id:uid(), time:'12:00', label:'Hijauan & Air Siang', menu:'Rumput segar + air bersih',   portion:'20% hijauan harian', active:true},
@@ -563,6 +564,7 @@ async function loadState(){
       for(const s of defaults) await dbPut('schedules', s);
       state.schedules = defaults;
     }
+    await dbSetKV('schedSeeded', true);
   }catch(e){ console.error('Load error', e); }
 }
 
@@ -1022,6 +1024,7 @@ function renderJadwal(){
         <input type="checkbox" ${s.active ? 'checked' : ''} onchange="toggleSched('${s.id}', this.checked)">
         <span class="slider"></span>
       </label>
+      <button class="sched-del" onclick="deleteSchedule('${s.id}')" aria-label="Hapus jadwal"><i class="fas fa-trash"></i></button>
     </div>
   `).join('');
 }
@@ -1029,6 +1032,16 @@ function renderJadwal(){
 async function toggleSched(id, val){
   const s = state.schedules.find(x=>x.id === id);
   if(s){ s.active = val; await dbPut('schedules', s); renderJadwal(); tick(); }
+}
+
+async function deleteSchedule(id){
+  const s = state.schedules.find(x=>x.id === id);
+  if(!s || !confirm(`Hapus jadwal ${s.label} (${s.time})?`)) return;
+  await dbDelete('schedules', id);
+  state.schedules = state.schedules.filter(x=>x.id !== id);
+  renderJadwal();
+  tick();
+  toast('Jadwal dihapus');
 }
 
 function openAddSchedule(){
