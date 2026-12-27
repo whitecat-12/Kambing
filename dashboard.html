@@ -242,6 +242,14 @@ textarea.input{resize:vertical;line-height:1.5;display:block}
 .ic-goat{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23000%22%20fill-rule%3D%22evenodd%22%20d%3D%22M5%2023L8%2013C8.5%209%2010.5%207%2013.5%207L16%207.5L22%2013C23%2014.8%2022%2016.8%2020%2016.8L17%2016.5L16.3%2022L13.8%2017.5C12.5%2018.5%2012%2020%2012%2023ZM14.2%2011.2a1.3%201.3%200%201%200%202.6%200a1.3%201.3%200%201%200-2.6%200Z%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20d%3D%22M13.5%207C12.5%203%208%201.5%203.5%204.5%22/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M10%209.5C6.5%208.5%203%2010%201.5%2013.5C5%2015%208.5%2013.5%2010.5%2011.5Z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23000%22%20fill-rule%3D%22evenodd%22%20d%3D%22M5%2023L8%2013C8.5%209%2010.5%207%2013.5%207L16%207.5L22%2013C23%2014.8%2022%2016.8%2020%2016.8L17%2016.5L16.3%2022L13.8%2017.5C12.5%2018.5%2012%2020%2012%2023ZM14.2%2011.2a1.3%201.3%200%201%200%202.6%200a1.3%201.3%200%201%200-2.6%200Z%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20d%3D%22M13.5%207C12.5%203%208%201.5%203.5%204.5%22/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M10%209.5C6.5%208.5%203%2010%201.5%2013.5C5%2015%208.5%2013.5%2010.5%2011.5Z%22/%3E%3C/svg%3E") center/contain no-repeat}
 body{animation:masuk .6s ease both}
 @keyframes masuk{from{opacity:0}to{opacity:1}}
+.foto-input{position:absolute;width:1px;height:1px;opacity:0}
+.foto-box{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 12px;text-align:center;cursor:pointer;border:2px dashed #86d3a3;border-radius:14px;background:linear-gradient(135deg,rgba(34,197,94,.08),rgba(15,118,110,.08));transition:border-color .2s,transform .15s}
+.foto-box:hover{border-color:#16a34a}
+.foto-box:active{transform:scale(.98)}
+.foto-input:focus-visible+.foto-box{outline:3px solid #16a34a;outline-offset:2px}
+.foto-ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:19px;background:linear-gradient(135deg,#16a34a,#0f766e)}
+.foto-box b{font-size:13px;color:#0f766e}
+.foto-box small{font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -331,6 +339,18 @@ body{animation:masuk .6s ease both}
   <div class="sec-title"><span><i class="fas fa-magnifying-glass"></i> Ciri Fisik</span><span class="muted">tulis yang Anda lihat</span></div>
   <div class="card">
     <textarea class="input" id="inCiri" rows="4" aria-label="Ciri fisik" placeholder="Contoh: mata berair, bulu kusam, feses encer, kurang mau makan"></textarea>
+  </div>
+
+  <div class="sec-title"><span><i class="fas fa-camera"></i> Foto Kambing</span><span class="muted">boleh dikosongkan</span></div>
+  <div class="card">
+    <input type="file" id="inFoto" class="foto-input" accept="image/*" onchange="pilihFoto(this)">
+    <label for="inFoto" class="foto-box">
+      <span class="foto-ico"><i class="fas fa-camera"></i></span>
+      <b id="fotoJudul">Tambah foto kambing</b>
+      <small>Ambil foto atau pilih dari galeri</small>
+    </label>
+    <img id="fotoPreview" alt="Foto kambing" hidden style="width:100%;border-radius:10px;margin-top:10px">
+    <button type="button" class="btn small" id="btnHapusFoto" hidden onclick="hapusFoto()" style="margin-top:8px">Hapus foto</button>
   </div>
 
   <div class="sec-title"><span><i class="fas fa-comment-dots"></i> Pesan untuk Nayra AI</span><span class="muted">wajib diisi</span></div>
@@ -596,6 +616,39 @@ async function callNayra(messages, opts = {}){
   return data.choices?.[0]?.message?.content || '';
 }
 
+let fotoCek = '';
+function tampilFoto(){
+  const img = $('#fotoPreview');
+  if(fotoCek) img.src = fotoCek;
+  img.hidden = !fotoCek;
+  $('#btnHapusFoto').hidden = !fotoCek;
+  $('#fotoJudul').textContent = fotoCek ? 'Ganti foto' : 'Tambah foto kambing';
+}
+function hapusFoto(){ fotoCek = ''; $('#inFoto').value = ''; tampilFoto(); }
+async function pilihFoto(input){
+  const file = input.files[0];
+  if(!file){ hapusFoto(); return; }
+  const url = URL.createObjectURL(file);
+  try{
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    // perkecil supaya hemat kuota dan penyimpanan
+    const k = Math.min(1, 768 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    fotoCek = c.toDataURL('image/jpeg', 0.75);
+    tampilFoto();
+  }catch(e){
+    hapusFoto();
+    toast('Foto tidak bisa dibaca, coba JPG atau PNG');
+  }finally{
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function aiHealthAnalysis(payload){
   const sys = `Kamu adalah Nayra AI, asisten kesehatan kambing di Indonesia. Analisa dengan teliti, jelas, dan jujur dalam Bahasa Indonesia yang mudah dipahami peternak. Dasarkan hanya pada informasi yang diberikan; jangan mengarang gejala atau hasil pengukuran. Jangan menyebut dosis obat; obat ditentukan dokter hewan. Jika ada tanda gawat (misalnya perut kembung membesar, sesak napas, tidak bisa berdiri, kejang, diare berdarah), urgensi harus Tinggi dan minta segera hubungi dokter hewan. Jawab hanya dengan JSON valid.`;
 
@@ -608,6 +661,7 @@ Berat: ${payload.weight ? payload.weight + ' kg' : 'tidak diketahui'}
 
 Ciri fisik yang diamati: ${payload.ciri || 'tidak diisi'}
 Pesan pemilik: ${payload.pesan || 'tidak ada'}
+Foto: ${payload.foto ? 'dilampirkan. Sebutkan hanya yang benar-benar terlihat. Jika foto buram atau bukan kambing, katakan begitu dan jangan menilai dari foto' : 'tidak ada'}
 Riwayat cek sebelumnya: ${payload.riwayat || 'belum ada'}
 
 Format JSON:
@@ -615,6 +669,7 @@ Format JSON:
   "score": <0-100, 85-100 sehat, 65-84 perlu perhatian, di bawah 65 perlu penanganan>,
   "urgensi": "<Rendah|Sedang|Tinggi>",
   "ringkasan": "<2-3 kalimat>",
+  "pengamatan_foto": "<yang terlihat di foto, kosong jika tidak ada foto>",
   "analisis": "<penjelasan 4-6 kalimat yang menghubungkan gejala dengan kemungkinan penyebab>",
   "kemungkinan": [{"nama":"<penyakit/kondisi>","peluang":"<Rendah|Sedang|Tinggi>","alasan":"<gejala yang cocok dan penyebab umumnya>"}],
   "tindakan_segera": ["..."],
@@ -629,7 +684,7 @@ Maksimal 3 kemungkinan dan 5 poin per daftar.`;
 
   const raw = await callNayra([
     {role:'system', content:sys},
-    {role:'user', content:user}
+    {role:'user', content: payload.foto ? [{type:'text', text:user}, {type:'image_url', image_url:{url:payload.foto}}] : user}
   ], {json:true, max_tokens:2200, temperature:0.3});
 
   const m = raw.match(/\{[\s\S]*\}/);
@@ -1084,6 +1139,7 @@ function diagnosisHTML(r){
       <div class="sub">${esc(r.ringkasan)}</div>
     </div>
     ${teks('Jawaban untuk Anda', r.jawaban)}
+    ${teks('Terlihat di Foto', r.pengamatan_foto)}
     ${teks('Analisis', r.analisis)}
     ${mungkin}
     ${daftar('Tindakan Segera', r.tindakan_segera)}
@@ -1102,6 +1158,7 @@ function riwayatHTML(g){
     <details class="accordion" ${i === 0 ? 'open' : ''}>
       <summary>${new Date(c.date).toLocaleString('id-ID')} · ${c.result.score}/100<i class="fas fa-chevron-right chev"></i></summary>
       <div class="acc-body">
+        ${c.foto ? `<img src="${c.foto}" alt="Foto saat dicek" style="width:100%;border-radius:10px;margin-bottom:8px">` : ''}
         <div style="margin-bottom:8px"><b>Ciri fisik:</b> ${esc(c.ciri || '-')}<br><b>Pesan:</b> ${esc(c.pesan || '-')}</div>
         ${diagnosisHTML(c.result)}
       </div>
@@ -1112,6 +1169,7 @@ async function runAnalysis(){
   const goat = state.goats.find(g=>g.id === $('#cekGoat').value);
   const ciri = $('#inCiri').value.trim();
   const pesan = $('#inPesan').value.trim();
+  const foto = fotoCek;
   
   if(!ciri || !pesan){ toast('Isi ciri fisik dan pesan untuk Nayra AI'); return; }
 
@@ -1127,11 +1185,11 @@ async function runAnalysis(){
   try{
     const result = await aiHealthAnalysis({
       name: goat?.name || 'Tidak disebutkan', breed: goat?.breed, age: goat?.age, gender: goat?.gender,
-      weight: goat?.weight, ciri, pesan, riwayat
+      weight: goat?.weight, ciri, pesan, riwayat, foto
     });
     if(goat){
       const date = new Date().toISOString();
-      goat.history = [{date, ciri, pesan, result}, ...(goat.history || [])].slice(0,20);
+      goat.history = [{date, ciri, pesan, foto, result}, ...(goat.history || [])].slice(0,20);
       goat.score = result.score;
       goat.lastCheck = date;
       await dbPut('goats', goat);
