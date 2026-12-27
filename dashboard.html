@@ -159,7 +159,7 @@ textarea.input{resize:vertical;line-height:1.5;display:block}
 .result .score{font-size:34px;font-weight:800;line-height:1;letter-spacing:-1.5px}
 .result .score small{font-size:13px;opacity:.7;font-weight:600}
 .result .status{font-size:13px;font-weight:800;margin-top:5px}
-.result .sub{font-size:11px;opacity:.9;margin-top:5px;line-height:1.5}
+.result .sub,.modal .result .sub{color:#fff;margin-bottom:0;font-size:11px;opacity:.9;margin-top:5px;line-height:1.5}
 .result .ring{position:absolute;width:130px;height:130px;border-radius:50%;border:20px solid rgba(255,255,255,.1);top:-55px;right:-40px}
 
 /* FEED */
@@ -248,6 +248,7 @@ body{animation:masuk .6s ease both}
 
 <!-- ============ HEADER ============ -->
 <header class="appbar">
+  <div class="appbar-logo" aria-hidden="true"><i class="ic-goat"></i></div>
   <div>
     <h1>Kambing Care</h1>
     <p>Pakan dan kesehatan kambing</p>
@@ -324,35 +325,6 @@ body{animation:masuk .6s ease both}
     <div class="field">
       <label>Pilih Kambing</label>
       <select class="input" id="cekGoat"></select>
-    </div>
-
-    <div class="field">
-      <label>Ukur Badan <span class="hint">(untuk estimasi berat)</span></label>
-      <div class="grid2">
-        <input class="input" id="inLD" type="number" inputmode="decimal" placeholder="Lingkar dada (cm)">
-        <input class="input" id="inPB" type="number" inputmode="decimal" placeholder="Panjang badan (cm)">
-      </div>
-      <div class="muted" style="margin-top:6px">
-        Estimasi berat: <b id="estBB" style="color:var(--primary-dark)">— kg</b>
-      </div>
-    </div>
-
-    <div class="field">
-      <label>Data Vital <span class="hint">(opsional)</span></label>
-      <div class="grid2" style="margin-bottom:8px">
-        <input class="input" id="inSuhu" type="number" step="0.1" inputmode="decimal" placeholder="Suhu (°C)">
-        <input class="input" id="inNafas" type="number" inputmode="numeric" placeholder="Napas (/menit)">
-      </div>
-      <input class="input" id="inNadi" type="number" inputmode="numeric" placeholder="Denyut nadi (/menit)">
-      <div class="muted" style="margin-top:6px">Normal: suhu 38.5–40°C · napas 15–30/menit · nadi 70–90/menit</div>
-    </div>
-
-    <div class="field" style="margin-bottom:4px">
-      <label>Body Condition Score (BCS) — <b id="bcsVal" style="color:var(--primary-dark)">3</b>/5</label>
-      <input type="range" id="inBCS" min="1" max="5" step="0.5" value="3" style="width:100%;accent-color:var(--primary);height:5px">
-      <div class="muted" style="display:flex;justify-content:space-between;margin-top:3px">
-        <span>1 Kurus</span><span>3 Ideal</span><span>5 Gemuk</span>
-      </div>
     </div>
   </div>
 
@@ -625,53 +597,46 @@ async function callNayra(messages, opts = {}){
 }
 
 async function aiHealthAnalysis(payload){
-  const sys = `Kamu adalah Nayra AI — asisten dokter hewan virtual spesialis kambing di Indonesia. Kamu ramah, hangat, dan profesional. Berikan analisa kesehatan SINGKAT, PRAKTIS, dan AKURAT dalam Bahasa Indonesia. Selalu jawab dalam format JSON valid.`;
+  const sys = `Kamu adalah Nayra AI, asisten kesehatan kambing di Indonesia. Analisa dengan teliti, jelas, dan jujur dalam Bahasa Indonesia yang mudah dipahami peternak. Dasarkan hanya pada informasi yang diberikan; jangan mengarang gejala atau hasil pengukuran. Jangan menyebut dosis obat; obat ditentukan dokter hewan. Jika ada tanda gawat (misalnya perut kembung membesar, sesak napas, tidak bisa berdiri, kejang, diare berdarah), urgensi harus Tinggi dan minta segera hubungi dokter hewan. Jawab hanya dengan JSON valid.`;
 
-  const user = `Halo Nayra AI, tolong analisa data kesehatan kambing berikut:
-
-Nama: ${payload.name || 'Kambing'}
+  const user = `Data kambing:
+Nama: ${payload.name}
 Ras: ${payload.breed || '-'}
 Umur: ${payload.age || '?'} bulan
-Jenis Kelamin: ${payload.gender || '-'}
+Jenis kelamin: ${payload.gender || '-'}
+Berat: ${payload.weight ? payload.weight + ' kg' : 'tidak diketahui'}
 
-Data Vital:
-- Suhu: ${payload.suhu ?? 'tidak diukur'} °C (normal 38.5–40)
-- Napas: ${payload.nafas ?? 'tidak diukur'} /menit (normal 15–30)
-- Nadi: ${payload.nadi ?? 'tidak diukur'} /menit (normal 70–90)
-- BCS: ${payload.bcs ?? '?'}/5
+Ciri fisik yang diamati: ${payload.ciri || 'tidak diisi'}
+Pesan pemilik: ${payload.pesan || 'tidak ada'}
+Riwayat cek sebelumnya: ${payload.riwayat || 'belum ada'}
 
-Estimasi Berat: ${payload.bb ? payload.bb.toFixed(1)+' kg' : 'tidak diukur'}
-
-Ciri fisik yang diamati pemilik: ${payload.ciri || 'tidak diisi (jangan anggap pasti normal)'}
-Pesan/pertanyaan pemilik: ${payload.pesan || 'tidak ada'}
-
-Berikan respons JSON dengan format PERSIS berikut:
+Format JSON:
 {
-  "score": <angka 0-100>,
-  "status": "<Sehat|Perlu Perhatian|Perlu Penanganan>",
-  "ringkasan": "<1-2 kalimat ringkas kondisi kambing>",
-  "masalah": ["<masalah 1>", "<masalah 2>", ...],
-  "saran": ["<saran tindakan 1>", "<saran tindakan 2>", ...],
+  "score": <0-100, 85-100 sehat, 65-84 perlu perhatian, di bawah 65 perlu penanganan>,
   "urgensi": "<Rendah|Sedang|Tinggi>",
-  "jawaban": "<jawaban untuk pesan pemilik, kosongkan jika tidak ada pesan>"
+  "ringkasan": "<2-3 kalimat>",
+  "analisis": "<penjelasan 4-6 kalimat yang menghubungkan gejala dengan kemungkinan penyebab>",
+  "kemungkinan": [{"nama":"<penyakit/kondisi>","peluang":"<Rendah|Sedang|Tinggi>","alasan":"<gejala yang cocok dan penyebab umumnya>"}],
+  "tindakan_segera": ["..."],
+  "perawatan": ["<perawatan beberapa hari ke depan>"],
+  "pakan": ["<saran pakan dan minum selama kondisi ini>"],
+  "pencegahan": ["..."],
+  "pantau": ["<tanda yang harus dipantau>"],
+  "kapan_dokter": "<kapan harus memanggil dokter hewan>",
+  "jawaban": "<jawaban untuk pesan pemilik, kosong jika tidak ada>"
 }
-
-Pedoman skor: 90-100 sangat sehat, 75-89 sehat, 60-74 perlu perhatian, <60 perlu penanganan. Jangan gunakan markdown.`;
+Maksimal 3 kemungkinan dan 5 poin per daftar.`;
 
   const raw = await callNayra([
     {role:'system', content:sys},
     {role:'user', content:user}
-  ], {json:true, max_tokens:1000, temperature:0.3});
+  ], {json:true, max_tokens:2200, temperature:0.3});
 
-  try{
-    const j = JSON.parse(raw);
-    if(typeof j.score !== 'number') throw new Error('no score');
-    return j;
-  }catch(e){
-    const m = raw.match(/\{[\s\S]*\}/);
-    if(m) return JSON.parse(m[0]);
-    throw new Error('Invalid JSON from Nayra AI');
-  }
+  const m = raw.match(/\{[\s\S]*\}/);
+  const j = JSON.parse(m ? m[0] : raw);
+  if(typeof j.score !== 'number') throw new Error('Jawaban AI tidak lengkap');
+  j.score = Math.min(100, Math.max(0, Math.round(j.score)));
+  return j;
 }
 
 async function aiFeedRecommendation(bb, fase){
@@ -870,6 +835,7 @@ function renderHome(){
             <span class="badge ${si.cls}"><i class="fas ${si.icon}"></i> ${si.label}</span>
           </div>
           <div class="goat-meta">${esc(g.breed||'Kambing')} · ${g.weight ? g.weight + ' kg' : 'berat belum diisi'}</div>
+          ${g.history?.length ? `<div class="goat-meta">${esc(g.history[0].result.kemungkinan?.[0]?.nama || g.history[0].result.ringkasan)} · urgensi ${esc(g.history[0].result.urgensi || '-')} · ${new Date(g.lastCheck).toLocaleDateString('id-ID')}</div>` : ''}
           <div class="bar"><i style="width:${pct}%;background:${si.color}"></i></div>
         </div>
       </div>`;
@@ -946,7 +912,7 @@ function openGoatDetail(id){
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <div class="stat" style="flex:1"><b style="color:${si.color}">${g.score ?? '—'}</b><span>Skor</span></div>
       <div class="stat" style="flex:1"><b>${g.weight ?? '—'}</b><span>Berat (kg)</span></div>
-      <div class="stat" style="flex:1"><b>${g.bcs ?? '—'}</b><span>BCS</span></div>
+      <div class="stat" style="flex:1"><b>${esc(g.history?.[0]?.result.urgensi || '—')}</b><span>Urgensi</span></div>
     </div>
 
     <div class="card" style="margin-bottom:11px">
@@ -957,6 +923,8 @@ function openGoatDetail(id){
     <div class="muted" style="margin-bottom:11px;font-size:10.5px">
       <i class="fas fa-clock-rotate-left"></i> Terakhir dicek: ${g.lastCheck ? new Date(g.lastCheck).toLocaleString('id-ID') : 'belum pernah'}
     </div>
+
+    ${riwayatHTML(g)}
 
     <button class="btn small" onclick="closeModal();gotoCek('${g.id}')" style="margin-bottom:6px">
       <i class="fas fa-stethoscope"></i> Cek Kesehatan Sekarang
@@ -1095,159 +1063,88 @@ async function saveSchedule(){
 function renderCekOptions(){
   const sel = $('#cekGoat');
   const cur = sel.value;
-  sel.innerHTML = '<option value="">— Tanpa simpan ke kambing —</option>' +
+  sel.innerHTML = '<option value="">— Pilih kambing —</option>' +
     state.goats.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
   if(cur) sel.value = cur;
 }
 
-function estimasiBB(){
-  const ld = parseFloat($('#inLD').value);
-  const pb = parseFloat($('#inPB').value);
-  const out = $('#estBB');
-  if(ld > 0 && pb > 0){
-    const bb = (ld * ld * pb) / 10840;
-    out.textContent = bb.toFixed(1) + ' kg';
-    return bb;
-  }
-  out.textContent = '— kg';
-  return null;
+function diagnosisHTML(r){
+  const si = statusInfo(r.score);
+  const cls = r.score >= 85 ? 'green' : r.score >= 65 ? 'amber' : 'red';
+  const box = (judul, isi) => `<div class="card" style="font-size:12px;line-height:1.6;text-align:left"><b style="color:var(--primary-dark)">${judul}</b>${isi}</div>`;
+  const teks = (judul, t) => t ? box(judul, `<div style="white-space:pre-line">${esc(t)}</div>`) : '';
+  const daftar = (judul, a) => Array.isArray(a) && a.length ? box(judul, `<ul style="margin:4px 0 0;padding-left:18px">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`) : '';
+  const mungkin = Array.isArray(r.kemungkinan) && r.kemungkinan.length ? box('Kemungkinan Diagnosis',
+    r.kemungkinan.map(k=>`<div style="margin-top:8px"><b>${esc(k.nama)}</b> <span class="muted">· peluang ${esc(k.peluang||'-')}</span><div>${esc(k.alasan)}</div></div>`).join('')) : '';
+  return `
+    <div class="result ${cls}">
+      <div class="ring"></div>
+      <div class="score">${r.score}<small>/100</small></div>
+      <div class="status"><i class="fas ${si.icon}"></i> ${si.label} · Urgensi ${esc(r.urgensi||'-')}</div>
+      <div class="sub">${esc(r.ringkasan)}</div>
+    </div>
+    ${teks('Jawaban untuk Anda', r.jawaban)}
+    ${teks('Analisis', r.analisis)}
+    ${mungkin}
+    ${daftar('Tindakan Segera', r.tindakan_segera)}
+    ${daftar('Perawatan', r.perawatan)}
+    ${daftar('Pakan & Minum', r.pakan)}
+    ${daftar('Pencegahan', r.pencegahan)}
+    ${daftar('Yang Perlu Dipantau', r.pantau)}
+    ${teks('Kapan Panggil Dokter Hewan', r.kapan_dokter)}
+    <div class="tip">Ini perkiraan AI, bukan diagnosis pasti. Pastikan ke dokter hewan.</div>`;
+}
+
+function riwayatHTML(g){
+  const h = g.history || [];
+  if(!h.length) return '';
+  return `<div style="font-weight:800;font-size:12px;margin:4px 0 8px">Riwayat Diagnosis (${h.length})</div>` + h.map((c,i)=>`
+    <details class="accordion" ${i === 0 ? 'open' : ''}>
+      <summary>${new Date(c.date).toLocaleString('id-ID')} · ${c.result.score}/100<i class="fas fa-chevron-right chev"></i></summary>
+      <div class="acc-body">
+        <div style="margin-bottom:8px"><b>Ciri fisik:</b> ${esc(c.ciri || '-')}<br><b>Pesan:</b> ${esc(c.pesan || '-')}</div>
+        ${diagnosisHTML(c.result)}
+      </div>
+    </details>`).join('');
 }
 
 async function runAnalysis(){
-  const goatId = $('#cekGoat').value;
-  const ld = parseFloat($('#inLD').value);
-  const pb = parseFloat($('#inPB').value);
-  const suhu = parseFloat($('#inSuhu').value);
-  const nafas = parseFloat($('#inNafas').value);
-  const nadi = parseFloat($('#inNadi').value);
-  const bcs = parseFloat($('#inBCS').value);
-
-  let bb = null;
-  if(ld > 0 && pb > 0) bb = (ld*ld*pb)/10840;
-
-  if(!bb && !goatId){
-    toast('Isi ukuran badan dulu atau pilih kambing');
-    return;
-  }
-
-  const goat = goatId ? state.goats.find(g=>g.id===goatId) : null;
+  const goat = state.goats.find(g=>g.id === $('#cekGoat').value);
   const ciri = $('#inCiri').value.trim();
   const pesan = $('#inPesan').value.trim();
+  if(!goat){ toast(state.goats.length ? 'Pilih kambing dulu' : 'Tambahkan kambing dulu'); return; }
+  if(!ciri && !pesan){ toast('Isi ciri fisik atau pesan'); return; }
 
   const btn = $('#btnAnalisa');
   const orig = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Nayra AI sedang menganalisa...';
-  $('#hasilCek').innerHTML = `
-    <div class="ai-loading">
-      <div class="spinner"></div>
-      <div class="txt">Menghubungi Nayra AI...
-        <small>Membaca data dan catatan Anda</small>
-      </div>
-    </div>`;
+  $('#hasilCek').innerHTML = '<div class="ai-loading"><div class="spinner"></div><div class="txt">Menghubungi Nayra AI...</div></div>';
 
-  const payload = {
-    name: goat?.name, breed: goat?.breed, age: goat?.age, gender: goat?.gender,
-    suhu: isNaN(suhu)?null:suhu,
-    nafas: isNaN(nafas)?null:nafas,
-    nadi: isNaN(nadi)?null:nadi,
-    bcs: isNaN(bcs)?3:bcs,
-    bb: bb,
-    ciri: ciri,
-    pesan: pesan
-  };
+  const riwayat = (goat.history || []).slice(0,3).map(c =>
+    `${c.date.slice(0,10)}: skor ${c.result.score}, ${String(c.ciri || c.pesan).slice(0,200)}`).join(' | ');
 
-  let aiResult, usedAI = true;
   try{
-    aiResult = await aiHealthAnalysis(payload);
-  }catch(err){
-    console.warn('Nayra AI gagal, fallback lokal:', err);
-    usedAI = false;
-    const score = localHealthScore(payload);
-    const belum = (ciri || pesan) ? 'Ciri fisik dan pesan yang Anda tulis belum dianalisa.' : 'Ciri fisik tidak diisi.';
-    aiResult = {
-      score: score,
-      ringkasan: 'Nayra AI sedang offline, skor hanya dari data vital dan BCS. ' + belum,
-      masalah: (ciri || pesan) ? [belum + ' Coba lagi, atau hubungi dokter hewan jika kambing tampak sakit.'] : [],
-      saran: ['Coba analisa ulang saat koneksi tersedia.'],
-      urgensi: '-'
-    };
-  }
-
-  btn.disabled = false;
-  btn.innerHTML = orig;
-
-  const score = Math.round(aiResult.score);
-  const si = statusInfo(score);
-  const cls = score >= 85 ? 'green' : score >= 65 ? 'amber' : 'red';
-  const bbText = bb ? bb.toFixed(1) + ' kg' : '—';
-
-  const urgensiColor = {Rendah:'#16a34a', Sedang:'#f59e0b', Tinggi:'#ef4444'}[aiResult.urgensi] || '#64748b';
-
-  $('#hasilCek').innerHTML = `
-    <div class="result ${cls}">
-      <div class="ring"></div>
-      <div class="score">${score}<small>/100</small></div>
-      <div class="status"><i class="fas ${si.icon}"></i> ${si.label}</div>
-      <div class="sub">${esc(aiResult.ringkasan)}</div>
-    </div>
-
-    ${aiResult.jawaban ? `
-      <div class="card" style="font-size:12px;line-height:1.6;white-space:pre-line"><b><i class="fas fa-comment-dots" style="color:var(--primary)"></i> Jawaban untuk Anda</b><br>${esc(aiResult.jawaban)}</div>
-    ` : ''}
-
-    <div class="card" style="padding:9px 12px;display:flex;align-items:center;gap:8px">
-      <span class="pill-ai"><i class="fas fa-robot"></i> ${usedAI ? 'Nayra AI' : 'Analisa Lokal'}</span>
-      <span class="muted" style="margin-left:auto">Urgensi: <b style="color:${urgensiColor}">${esc(aiResult.urgensi||'-')}</b></span>
-    </div>
-
-    <div class="card">
-      <div class="row" style="margin-bottom:8px">
-        <div class="avatar" style="background:#e0f2fe;color:#0369a1;width:34px;height:34px;font-size:14px"><i class="fas fa-weight-scale"></i></div>
-        <div class="grow">
-          <div style="font-weight:800;font-size:12px">Estimasi Berat Badan</div>
-          <div class="muted">Rumus Schoorl (LD² × PB ÷ 10840)</div>
-        </div>
-        <div style="font-weight:800;font-size:16px;color:var(--primary-dark)">${bbText}</div>
-      </div>
-      ${bb ? rekomendasiRingkas({weight:bb}) : '<div class="muted">Isi lingkar dada & panjang badan untuk estimasi berat.</div>'}
-    </div>
-
-    ${(aiResult.masalah && aiResult.masalah.length) ? `
-      <div class="sec-title"><span><i class="fas fa-triangle-exclamation" style="color:#f59e0b"></i> Masalah Terdeteksi</span></div>
-      <div class="card" style="padding:4px 12px">
-        ${aiResult.masalah.map(m=>`<div style="padding:9px 0;border-bottom:1px solid #f1f5f2;font-size:11.5px;line-height:1.6;color:#b91c1c">
-          <i class="fas fa-circle-dot" style="font-size:6px;margin-right:7px;vertical-align:middle"></i>${esc(m)}
-        </div>`).join('')}
-      </div>
-    ` : `
-      <div class="tip" style="margin-top:4px">
-        <i class="fas fa-circle-check"></i> <b>Tidak ada masalah terdeteksi.</b> Pertahankan kebersihan kandang, pakan bergizi, dan air minum bersih.
-      </div>
-    `}
-
-    ${(aiResult.saran && aiResult.saran.length) ? `
-      <div class="sec-title"><span><i class="fas fa-clipboard-list" style="color:var(--primary)"></i> Saran Tindakan</span></div>
-      <div class="card" style="padding:4px 12px">
-        ${aiResult.saran.map((s,i)=>`<div style="display:flex;gap:8px;padding:9px 0;border-bottom:${i===aiResult.saran.length-1?'none':'1px solid #f1f5f2'};font-size:11.5px;line-height:1.6;color:#334155">
-          <b style="color:var(--primary);flex:0 0 auto">${i+1}.</b> <span>${esc(s)}</span>
-        </div>`).join('')}
-      </div>
-    ` : ''}
-  `;
-
-  // hasil offline tidak disimpan jika ada catatan yang belum dianalisa
-  if(goatId && goat && (usedAI || (!ciri && !pesan))){
-    goat.score = score;
-    goat.bcs = isNaN(bcs)?3:bcs;
-    goat.lastCheck = new Date().toISOString();
-    if(bb) goat.weight = parseFloat(bb.toFixed(1));
+    const result = await aiHealthAnalysis({
+      name: goat.name, breed: goat.breed, age: goat.age, gender: goat.gender,
+      weight: goat.weight, ciri, pesan, riwayat
+    });
+    const date = new Date().toISOString();
+    goat.history = [{date, ciri, pesan, result}, ...(goat.history || [])].slice(0,20);
+    goat.score = result.score;
+    goat.lastCheck = date;
     await dbPut('goats', goat);
     renderHome();
-    toast('💾 Hasil cek disimpan ke ' + goat.name);
+    $('#hasilCek').innerHTML = diagnosisHTML(result);
+    toast('💾 Diagnosis disimpan ke ' + goat.name);
+    setTimeout(()=>{ $('#hasilCek').scrollIntoView({behavior:'smooth', block:'start'}); }, 120);
+  }catch(err){
+    console.warn('Nayra AI gagal:', err);
+    $('#hasilCek').innerHTML = '<div class="tip">Analisa gagal, tidak ada yang disimpan. Coba lagi. Jika kambing tampak sakit, segera hubungi dokter hewan.</div>';
+  }finally{
+    btn.disabled = false;
+    btn.innerHTML = orig;
   }
-
-  setTimeout(()=>{ $('#hasilCek').scrollIntoView({behavior:'smooth', block:'start'}); }, 120);
 }
 
 /* =========================================================
@@ -1368,12 +1265,6 @@ async function init(){
   await loadState();
   renderAll();
   tick();
-
-  $('#inLD').addEventListener('input', estimasiBB);
-  $('#inPB').addEventListener('input', estimasiBB);
-  $('#inBCS').addEventListener('input', e=>{
-    $('#bcsVal').textContent = e.target.value;
-  });
 }
 
 init();
