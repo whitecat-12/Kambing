@@ -1063,7 +1063,7 @@ async function saveSchedule(){
 function renderCekOptions(){
   const sel = $('#cekGoat');
   const cur = sel.value;
-  sel.innerHTML = '<option value="">— Pilih kambing —</option>' +
+  sel.innerHTML = '<option value="">Kambing lain (tidak disimpan)</option>' +
     state.goats.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
   if(cur) sel.value = cur;
 }
@@ -1112,7 +1112,7 @@ async function runAnalysis(){
   const goat = state.goats.find(g=>g.id === $('#cekGoat').value);
   const ciri = $('#inCiri').value.trim();
   const pesan = $('#inPesan').value.trim();
-  if(!goat){ toast(state.goats.length ? 'Pilih kambing dulu' : 'Tambahkan kambing dulu'); return; }
+  
   if(!ciri && !pesan){ toast('Isi ciri fisik atau pesan'); return; }
 
   const btn = $('#btnAnalisa');
@@ -1121,22 +1121,24 @@ async function runAnalysis(){
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Nayra AI sedang menganalisa...';
   $('#hasilCek').innerHTML = '<div class="ai-loading"><div class="spinner"></div><div class="txt">Menghubungi Nayra AI...</div></div>';
 
-  const riwayat = (goat.history || []).slice(0,3).map(c =>
+  const riwayat = (goat?.history || []).slice(0,3).map(c =>
     `${c.date.slice(0,10)}: skor ${c.result.score}, ${String(c.ciri || c.pesan).slice(0,200)}`).join(' | ');
 
   try{
     const result = await aiHealthAnalysis({
-      name: goat.name, breed: goat.breed, age: goat.age, gender: goat.gender,
-      weight: goat.weight, ciri, pesan, riwayat
+      name: goat?.name || 'Tidak disebutkan', breed: goat?.breed, age: goat?.age, gender: goat?.gender,
+      weight: goat?.weight, ciri, pesan, riwayat
     });
-    const date = new Date().toISOString();
-    goat.history = [{date, ciri, pesan, result}, ...(goat.history || [])].slice(0,20);
-    goat.score = result.score;
-    goat.lastCheck = date;
-    await dbPut('goats', goat);
-    renderHome();
+    if(goat){
+      const date = new Date().toISOString();
+      goat.history = [{date, ciri, pesan, result}, ...(goat.history || [])].slice(0,20);
+      goat.score = result.score;
+      goat.lastCheck = date;
+      await dbPut('goats', goat);
+      renderHome();
+    }
     $('#hasilCek').innerHTML = diagnosisHTML(result);
-    toast('💾 Diagnosis disimpan ke ' + goat.name);
+    toast(goat ? '💾 Diagnosis disimpan ke ' + goat.name : 'Selesai. Hasil tidak disimpan');
     setTimeout(()=>{ $('#hasilCek').scrollIntoView({behavior:'smooth', block:'start'}); }, 120);
   }catch(err){
     console.warn('Nayra AI gagal:', err);
