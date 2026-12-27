@@ -333,7 +333,7 @@ body{animation:masuk .6s ease both}
     <textarea class="input" id="inCiri" rows="4" aria-label="Ciri fisik" placeholder="Contoh: mata berair, bulu kusam, feses encer, kurang mau makan"></textarea>
   </div>
 
-  <div class="sec-title"><span><i class="fas fa-comment-dots"></i> Pesan untuk Nayra AI</span><span class="muted">opsional</span></div>
+  <div class="sec-title"><span><i class="fas fa-comment-dots"></i> Pesan untuk Nayra AI</span><span class="muted">wajib diisi</span></div>
   <div class="card">
     <textarea class="input" id="inPesan" rows="3" aria-label="Pesan untuk Nayra AI" placeholder="Contoh: sejak kemarin perutnya membesar, apa yang harus saya lakukan?"></textarea>
   </div>
@@ -1113,7 +1113,7 @@ async function runAnalysis(){
   const ciri = $('#inCiri').value.trim();
   const pesan = $('#inPesan').value.trim();
   
-  if(!ciri && !pesan){ toast('Isi ciri fisik atau pesan'); return; }
+  if(!ciri || !pesan){ toast('Isi ciri fisik dan pesan untuk Nayra AI'); return; }
 
   const btn = $('#btnAnalisa');
   const orig = btn.innerHTML;
